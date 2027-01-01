@@ -1,3 +1,5 @@
+import type { Translation } from '@/common/drizzle';
+import { ParseTranslationPipe } from '@/common/pipes';
 import {
   BaseArrayVersesResponseDto,
   BaseVersesResponseDto,
@@ -26,7 +28,7 @@ export class VersesController {
   async findMany(
     @Param('bookId', ParseIntPipe) bookId: number,
     @Param('chapterNumber', ParseIntPipe) chapterNumber: number,
-    @Query('translation') translation: string,
+    @Query('translation', ParseTranslationPipe) translation: Translation,
     @Query('start', new ParseIntPipe({ optional: true })) start?: number,
     @Query('end', new ParseIntPipe({ optional: true })) end?: number,
   ): Promise<VersesResponseDto[]> {
@@ -47,7 +49,7 @@ export class VersesController {
     @Param('bookId', ParseIntPipe) bookId: number,
     @Param('chapterNumber', ParseIntPipe) chapterNumber: number,
     @Param('verseNumber', ParseIntPipe) verseNumber: number,
-    @Query('translation') translation: string,
+    @Query('translation', ParseTranslationPipe) translation: Translation,
   ): Promise<VersesResponseDto> {
     return this.versesService.find(
       bookId,

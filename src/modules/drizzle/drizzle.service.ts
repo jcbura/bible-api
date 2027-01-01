@@ -1,4 +1,4 @@
-import * as schema from '@/common/drizzle';
+import * as schema from '@/common/drizzle/schema';
 import { config } from '@/config';
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { drizzle, NodePgDatabase } from 'drizzle-orm/node-postgres';
