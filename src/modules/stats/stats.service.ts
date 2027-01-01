@@ -32,14 +32,6 @@ const bookCounts = {
 
 const totalCounts = { bookCount: countDistinct(books.id), ...bookCounts };
 
-const chapterStatsProjection = {
-  book: bookLiteProjection,
-  chapter: chapterLiteProjection,
-  ...verseCounts,
-};
-
-const bookStatsProjection = { book: bookLiteProjection, ...bookCounts };
-
 @Injectable()
 export class StatsService {
   constructor(private readonly drizzleService: DrizzleService) {}
@@ -150,7 +142,7 @@ export class StatsService {
   ) {
     return this.selectStats(
       this.drizzleService.db
-        .select(bookStatsProjection)
+        .select({ book: bookLiteProjection, ...bookCounts })
         .from(verses)
         .$dynamic(),
       translation,
@@ -164,7 +156,11 @@ export class StatsService {
   ) {
     return this.selectStats(
       this.drizzleService.db
-        .select(chapterStatsProjection)
+        .select({
+          book: bookLiteProjection,
+          chapter: chapterLiteProjection,
+          ...verseCounts,
+        })
         .from(verses)
         .$dynamic(),
       translation,
