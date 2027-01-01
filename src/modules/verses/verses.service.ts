@@ -1,4 +1,11 @@
-import { books, chapters, translations, verses } from '@/common/drizzle';
+import {
+  books,
+  chapters,
+  translations,
+  verseProjection,
+  verses,
+  type Translation,
+} from '@/common/drizzle';
 import { DrizzleService } from '@/modules/drizzle/drizzle.service';
 import { VersesResponseDto } from '@/modules/verses/dtos';
 import {
@@ -15,57 +22,27 @@ export class VersesService {
   async findMany(
     bookId: number,
     chapterNumber: number,
-    translation: string,
+    translation: Translation,
     start?: number,
     end?: number,
   ): Promise<VersesResponseDto[]> {
     if (start !== undefined && end !== undefined && start > end) {
-      throw new BadRequestException('start must be less than end');
+      throw new BadRequestException('start must be less than or equal to end');
     }
 
     const conditions: SQL[] = [];
     if (start !== undefined) conditions.push(gte(verses.verseNumber, start));
     if (end !== undefined) conditions.push(lte(verses.verseNumber, end));
 
-    return this.drizzleService.db
-      .select({
-        id: verses.id,
-        verseNumber: verses.verseNumber,
-        text: verses.text,
-        translation: {
-          id: translations.id,
-          name: translations.name,
-        },
-        chapter: {
-          id: chapters.id,
-          chapterNumber: chapters.chapterNumber,
-        },
-        book: {
-          id: books.id,
-          name: books.name,
-          testament: books.testament,
-        },
-      })
-      .from(verses)
-      .innerJoin(
-        chapters,
+    return this.selectVerses()
+      .where(
         and(
-          eq(chapters.id, verses.chapterId),
           eq(chapters.chapterNumber, chapterNumber),
+          eq(books.id, bookId),
+          eq(verses.translationId, translation.id),
+          ...conditions,
         ),
       )
-      .innerJoin(
-        books,
-        and(eq(books.id, chapters.bookId), eq(books.id, bookId)),
-      )
-      .innerJoin(
-        translations,
-        and(
-          eq(translations.id, verses.translationId),
-          eq(translations.name, translation),
-        ),
-      )
-      .where(conditions.length ? and(...conditions) : undefined)
       .orderBy(asc(verses.verseNumber));
   }
 
@@ -73,48 +50,16 @@ export class VersesService {
     bookId: number,
     chapterNumber: number,
     verseNumber: number,
-    translation: string,
+    translation: Translation,
   ): Promise<VersesResponseDto> {
-    const [verse] = await this.drizzleService.db
-      .select({
-        id: verses.id,
-        verseNumber: verses.verseNumber,
-        text: verses.text,
-        translation: {
-          id: translations.id,
-          name: translations.name,
-        },
-        chapter: {
-          id: chapters.id,
-          chapterNumber: chapters.chapterNumber,
-        },
-        book: {
-          id: books.id,
-          name: books.name,
-          testament: books.testament,
-        },
-      })
-      .from(verses)
-      .innerJoin(
-        chapters,
-        and(
-          eq(chapters.id, verses.chapterId),
-          eq(chapters.chapterNumber, chapterNumber),
-        ),
-      )
-      .innerJoin(
-        books,
-        and(eq(books.id, chapters.bookId), eq(books.id, bookId)),
-      )
-      .innerJoin(
-        translations,
-        and(
-          eq(translations.id, verses.translationId),
-          eq(translations.name, translation),
-        ),
-      )
-      .where(eq(verses.verseNumber, verseNumber))
-      .orderBy(asc(verses.verseNumber));
+    const [verse] = await this.selectVerses().where(
+      and(
+        eq(chapters.chapterNumber, chapterNumber),
+        eq(books.id, bookId),
+        eq(verses.translationId, translation.id),
+        eq(verses.verseNumber, verseNumber),
+      ),
+    );
 
     if (!verse) {
       throw new NotFoundException(
@@ -123,5 +68,14 @@ export class VersesService {
     }
 
     return verse;
+  }
+
+  private selectVerses() {
+    return this.drizzleService.db
+      .select(verseProjection)
+      .from(verses)
+      .innerJoin(chapters, eq(chapters.id, verses.chapterId))
+      .innerJoin(books, eq(books.id, chapters.bookId))
+      .innerJoin(translations, eq(translations.id, verses.translationId));
   }
 }

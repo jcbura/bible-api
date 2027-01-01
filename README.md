@@ -6,13 +6,19 @@ a barebones bible api for personal use
 
 ```
 GET /translations
-GET /translations/:translationId
 GET /books
 GET /books/:bookId
 GET /books/:bookId/chapters
 GET /books/:bookId/chapters/:chapterNumber
 GET /books/:bookId/chapters/:chapterNumber/verses
 GET /books/:bookId/chapters/:chapterNumber/verses/:verseNumber
+GET /stats
+GET /stats/testaments
+GET /stats/books
+GET /stats/chapters
+GET /stats/books/:bookId
+GET /stats/books/:bookId/chapters
+GET /stats/books/:bookId/chapters/:chapterNumber
 ```
 
 ## prereqs
